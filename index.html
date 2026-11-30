@@ -308,9 +308,14 @@ a{color:var(--accent);text-underline-offset:3px}
 .readfoot button{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid rgba(var(--holo-rgb),.45);background:none;color:var(--holo);font:400 24px/1 var(--display);cursor:pointer;display:grid;place-items:center;padding:0 0 3px;box-shadow:0 0 14px rgba(var(--holo-rgb),.18)}
 .readfoot #pgNext{background:linear-gradient(#F0D9A3, var(--sgold-lo));color:var(--void);border-color:transparent}
 .readfoot button:disabled{opacity:.3;cursor:default;box-shadow:none}
+/* On a book's last page the gold arrow becomes "Next book" (or "Shelves" after the last one) */
+.readfoot #pgNext.tonext{width:auto;border-radius:99px;padding:0 14px 0 16px;gap:8px;display:flex;align-items:center;font:600 10.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase}
+/* ...and on a phone the book's title steps aside to make room for it */
+@media (max-width:520px){.rf.end .rf-t,.rf.end .rf-s{display:none}}
+.readfoot #pgNext.tonext b{font:400 22px/1 var(--display);letter-spacing:0;margin-top:-3px}
 .rf{min-width:0;display:flex;justify-content:center;font:600 10px/1.5 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--sdim);white-space:nowrap}
 .rf-t{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.rf-p{flex:none;white-space:pre}
+.rf-p,.rf-s{flex:none;white-space:pre}
 .lesson{display:none}
 .lesson.on{flex:1;min-width:0;display:flex;flex-direction:column}
 .pg{flex:1;min-width:0;outline:none;animation:open .4s cubic-bezier(.2,.75,.2,1) both}
@@ -427,6 +432,7 @@ td.good{font-weight:500}
 .btn:hover{border-color:var(--accent)}
 .doneBtn{background:var(--accent);border-color:var(--accent);color:var(--paper)}
 .doneBtn.isdone{background:var(--accent-soft);color:var(--accent)}
+.foot .mid{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
 /* Quiz */
 .q{background:var(--soft);border-radius:4px;padding:18px 20px;margin:16px 0}
 .q p.qt{font-family:var(--display);font-weight:600;font-size:19px;margin:0 0 10px;line-height:1.35}
@@ -4019,6 +4025,7 @@ Then put the fails in order: first anything that leaks or breaks, then anything 
         if (store.done[s.id]) { location.hash = next ? next.id : "shelves"; }
       });
       mid.appendChild(d);
+      var home = document.createElement("a"); home.className = "btn"; home.href = "#shelves"; home.textContent = "Back to the shelves"; mid.appendChild(home);
     } else {
       var back = document.createElement("a"); back.className = "btn"; back.href = "#shelves"; back.textContent = "Back to the shelves"; mid.appendChild(back);
     }
@@ -4073,8 +4080,13 @@ Then put the fails in order: first anything that leaks or breaks, then anything 
     s._at = i;
     readProg.textContent = "";
     var t = document.createElement("span"); t.className = "rf-t"; t.textContent = s.dataset.title; readProg.appendChild(t);
-    if (P[i].label) { var l = document.createElement("span"); l.className = "rf-p"; l.textContent = " \u00b7 " + P[i].label; readProg.appendChild(l); }
-    pgPrev.disabled = i === 0; pgNext.disabled = i === P.length - 1;
+    if (P[i].label) { var l = document.createElement("span"); var sep = document.createElement("span"); sep.className = "rf-s"; sep.textContent = " \u00b7 "; readProg.appendChild(sep); l.className = "rf-p"; l.textContent = P[i].label; readProg.appendChild(l); }
+    pgPrev.disabled = i === 0;
+    // Last page: the gold arrow carries on to the next book instead of going dead
+    var last = i === P.length - 1, nxt = lessons[lessons.indexOf(s) + 1];
+    pgNext.classList.toggle("tonext", last); readProg.classList.toggle("end", last);
+    pgNext.innerHTML = last ? (nxt ? "Next book" : "Shelves") + " <b>&rsaquo;</b>" : "&rsaquo;";
+    pgNext.setAttribute("aria-label", last ? (nxt ? "Next book: " + nxt.dataset.title : "Back to the shelves") : "Next page");
     Array.prototype.forEach.call(readerView.querySelectorAll("[data-go]"), function(b){ b.classList.toggle("on", +b.dataset.go === i); });
     sheet.scrollTop = 0;
     // Keep keyboard and screen-reader users on the page that just appeared
@@ -4083,7 +4095,15 @@ Then put the fails in order: first anything that leaks or breaks, then anything 
     store.pos[s.id] = i; save();
   }
   pgPrev.addEventListener("click", function(){ go(current._at - 1); });
-  pgNext.addEventListener("click", function(){ go(current._at + 1); });
+  pgNext.addEventListener("click", function(){
+    if (current._at < current._pages.length - 1) return go(current._at + 1);
+    // Finishing a book: tapping on from its last page counts as reading it (undo with the button at the end of the book)
+    var nxt = lessons[lessons.indexOf(current) + 1];
+    if (current.dataset.part !== "Reference" && !store.done[current.id]) {
+      store.done[current.id] = true; if (store.pos) delete store.pos[current.id]; save(); refresh();
+    }
+    location.hash = nxt ? nxt.id : "shelves";
+  });
   // Contents pulls the section list up over the page (on a wide screen the list is always beside the page)
   var tocBack = document.getElementById("tocBack");
   function openToc(on){
