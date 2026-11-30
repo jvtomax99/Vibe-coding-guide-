@@ -74,8 +74,10 @@ Search for these markers:
   "bac-course-v1"`), `BOOK` (cloth colors, spine titles, heights), `ICON` (cover
   drawings), numbering the books and cutting each into pages (each lesson gets
   `_pages`: title page, Contents, one per `<h3>`), building the shelves, each book's
-  foot (previous, mark as read, next; it sits on the book's last page), the
-  next-book cover, turning pages (`go()`, arrows, keys, swipes) and `show()`, the start menu (it fills in the reader's numbers, picks the phone
+  foot (previous, mark as read, back to the shelves, next; it sits on the book's last page), the
+  next-book cover, turning pages (`go()`, arrows, keys, swipes; on a book's last page the gold
+  arrow becomes "Next book", which marks the book read and opens the next one, or "Shelves"
+  after the last book) and `show()`, the start menu (it fills in the reader's numbers, picks the phone
   or desktop pictures and plays the clip), staying current (`askHost()` compares the page's own date with the
   host's and reloads or shows `#updBtn`), copy buttons, the quiz
   (`renderQuiz`), the glossary, and "Check my app": the six questions (`KQ`), then one
